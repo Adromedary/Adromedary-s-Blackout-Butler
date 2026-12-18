@@ -1,0 +1,1027 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Blackout Butler</title>
+<style>
+:root{
+  --bg:#f4f5f7; --surface:#fff; --ink:#191b20; --muted:#646a78; --faint:#9aa0ac; --line:#e4e6eb; --line2:#eef0f3;
+  --side:#14161b; --side2:#1d2027; --sideInk:#c9ccd4;
+  --brand:#f7b500; --brandInk:#3b2b00;
+  --ok:#1a9450; --okBg:#e8f6ee; --warn:#c46a00; --warnBg:#fff4e0; --alert:#d12f2f; --alertBg:#fdecec;
+  --off:#6b7280; --offBg:#f0f1f3; --sim:#2f62d8; --simBg:#e9effd;
+  --radius:12px; --shadow:0 1px 2px rgba(16,18,24,.05),0 2px 8px rgba(16,18,24,.04);
+  font-family:"Segoe UI Variable Text","Segoe UI",system-ui,-apple-system,sans-serif;
+  font-size:14px; color:var(--ink); background:var(--bg);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+h1,h2,h3,h4{margin:0;font-weight:600}
+a{color:var(--sim)}
+.app{display:grid;grid-template-columns:220px 1fr;height:100vh}
+
+/* ---------------- sidebar */
+.side{background:var(--side);color:var(--sideInk);display:flex;flex-direction:column;padding:18px 12px}
+.brand{display:flex;align-items:center;gap:10px;padding:2px 8px 22px}
+.brand b{display:block;color:#fff;font-size:15px;letter-spacing:.2px}
+.brand small{color:#7f8594;font-size:11.5px}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:11px;padding:9px 12px;border-radius:8px;color:var(--sideInk);font-size:13.5px}
+.nav button:hover{background:var(--side2);color:#fff}
+.nav button.on{background:#2a2e37;color:#fff;box-shadow:inset 3px 0 0 var(--brand)}
+.nav svg{width:18px;height:18px;flex:none;opacity:.9}
+.side .grow{flex:1}
+.sidestatus{background:var(--side2);border-radius:10px;padding:11px 12px;font-size:12.5px;line-height:1.35}
+.sidestatus .dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.sidestatus small{display:block;color:#8a909e;margin-top:3px}
+.credit{color:#666c79;font-size:11px;padding:12px 8px 0}
+
+/* ---------------- main */
+.main{overflow:auto;position:relative}
+.page{max-width:1080px;margin:0 auto;padding:26px 30px 110px}
+.pagehead{display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:18px;gap:16px}
+.pagehead h2{font-size:22px}
+.pagehead p{margin:4px 0 0;color:var(--muted)}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g32{grid-template-columns:3fr 2fr}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px}
+.card h3{font-size:14.5px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.card h3 small{font-weight:400;color:var(--muted);font-size:12.5px}
+.muted{color:var(--muted)}.faint{color:var(--faint)}.small{font-size:12.5px}
+.row{display:flex;align-items:center;gap:10px}.wrap{flex-wrap:wrap}.between{justify-content:space-between}
+.stack>*+*{margin-top:12px}
+hr{border:0;border-top:1px solid var(--line2);margin:14px 0}
+
+/* buttons */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border:1px solid var(--line);background:#fff;border-radius:8px;
+  padding:7px 14px;cursor:pointer;white-space:nowrap;line-height:1.25;min-height:34px}
+.btn:hover{background:#f7f8fa;border-color:#d6d9e0}
+.btn.primary{background:var(--ink);border-color:var(--ink);color:#fff}.btn.primary:hover{background:#2c2f37}
+.btn.brand{background:var(--brand);border-color:var(--brand);color:var(--brandInk);font-weight:600}
+.btn.danger{background:var(--alert);border-color:var(--alert);color:#fff}
+.btn.ghost{border-color:transparent;background:transparent}.btn.ghost:hover{background:#eef0f3}
+.btn.sm{padding:4px 10px;min-height:28px;font-size:12.5px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn svg{width:16px;height:16px}
+
+/* hero */
+.hero{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;border-radius:16px;padding:22px 24px;margin-bottom:16px;border:1px solid}
+.hero .ico{width:56px;height:56px;border-radius:14px;display:grid;place-items:center}
+.hero .ico svg{width:30px;height:30px}
+.hero h1{font-size:22px;line-height:1.2}
+.hero p{margin:5px 0 0;color:#3d424d;line-height:1.45;max-width:640px}
+.hero.ok{background:var(--okBg);border-color:#cbe9d7}.hero.ok .ico{background:var(--ok);color:#fff}
+.hero.warn{background:var(--warnBg);border-color:#f6dfb4}.hero.warn .ico{background:var(--warn);color:#fff}
+.hero.alert{background:var(--alertBg);border-color:#f5caca}.hero.alert .ico{background:var(--alert);color:#fff}
+.hero.off{background:var(--offBg);border-color:#e1e3e7}.hero.off .ico{background:var(--off);color:#fff}
+.hero.sim{background:var(--simBg);border-color:#cfdcfa}.hero.sim .ico{background:var(--sim);color:#fff}
+.big-count{font-size:44px;font-weight:300;letter-spacing:-1px;line-height:1;font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:99px;background:#e9ebef;overflow:hidden}
+.bar>i{display:block;height:100%;border-radius:99px;background:var(--ok);transition:width .4s}
+
+/* power flow */
+.flow{display:grid;grid-template-columns:1fr 70px 1.2fr 70px 1fr;align-items:center;margin-bottom:16px}
+.node{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
+.node .lbl{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.6px;display:flex;align-items:center;gap:7px}
+.node .lbl svg{width:15px;height:15px}
+.node .val{font-size:22px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
+.node .sub{color:var(--muted);font-size:12.5px;margin-top:2px}
+.node.dead{border-color:#f2c4c4;background:#fff8f8}.node.dead .val{color:var(--alert)}
+.wire{height:4px;border-radius:4px;margin:0 6px;background:repeating-linear-gradient(90deg,var(--ok) 0 10px,transparent 10px 16px);background-size:16px 4px;animation:flow 1s linear infinite;opacity:.8}
+.wire.batt{background:repeating-linear-gradient(90deg,var(--warn) 0 10px,transparent 10px 16px);background-size:16px 4px}
+.wire.cut{background:repeating-linear-gradient(90deg,#d7d9de 0 6px,transparent 6px 12px);animation:none}
+.wire.none{background:#e3e5ea;animation:none}
+@keyframes flow{to{background-position:16px 0}}
+
+/* stats */
+.stat{padding:2px 0}
+.stat .k{color:var(--muted);font-size:12.5px}
+.stat .v{font-size:18px;font-weight:600;margin-top:2px;font-variant-numeric:tabular-nums}
+.stat .v small{font-size:12.5px;font-weight:400;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 18px}
+.batt-big{display:flex;align-items:baseline;gap:8px}
+.batt-big .pct{font-size:40px;font-weight:600;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;padding:3px 9px;border-radius:99px;background:#f0f1f4;color:#3e434e;border:1px solid #e6e8ec}
+.chip.ok{background:var(--okBg);color:var(--ok);border-color:#cbe9d7}.chip.warn{background:var(--warnBg);color:var(--warn);border-color:#f6dfb4}
+.chip.alert{background:var(--alertBg);color:var(--alert);border-color:#f5caca}.chip.sim{background:var(--simBg);color:var(--sim);border-color:#cfdcfa}
+canvas{display:block;width:100%}
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--line2)}
+.li:first-child{border-top:0}
+.li .grow{flex:1;min-width:0}
+.li .t{font-weight:500}.li .d{color:var(--muted);font-size:12.5px;margin-top:1px}
+.badge{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:6px;white-space:nowrap}
+.b-ok{background:var(--okBg);color:var(--ok)}.b-warn{background:var(--warnBg);color:var(--warn)}.b-alert{background:var(--alertBg);color:var(--alert)}
+.b-off{background:var(--offBg);color:var(--off)}.b-sim{background:var(--simBg);color:var(--sim)}
+.empty{color:var(--muted);padding:16px 0;text-align:center}
+.kv{display:grid;grid-template-columns:150px 1fr;gap:8px 14px;font-size:13.5px}
+.kv dt{color:var(--muted)}.kv dd{margin:0}
+
+/* settings */
+.section{margin-bottom:22px}
+.section>h3{font-size:16px;margin:0 0 4px}
+.section>p.lead{margin:0 0 12px;color:var(--muted)}
+.setting{display:grid;grid-template-columns:1fr auto;gap:16px;align-items:center;padding:14px 0;border-top:1px solid var(--line2)}
+.setting:first-child{border-top:0;padding-top:4px}
+.setting .t{font-weight:500}
+.setting .d{color:var(--muted);font-size:12.8px;margin-top:3px;line-height:1.45;max-width:620px}
+.setting.disabled{opacity:.45;pointer-events:none}
+.switch{position:relative;display:inline-block;width:42px;height:24px;flex:none;vertical-align:middle}
+.switch input{opacity:0;width:0;height:0}
+.switch i{position:absolute;inset:0;border-radius:99px;background:#cfd3da;transition:.18s;cursor:pointer}
+.switch i::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2);transition:.18s}
+.switch input:checked+i{background:var(--ok)}
+.switch input:checked+i::after{transform:translateX(18px)}
+.switch input:focus-visible+i{outline:2px solid var(--sim);outline-offset:2px}
+.num{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+.num input{width:62px;border:0;text-align:right;padding:7px 4px;outline:none;font-variant-numeric:tabular-nums}
+.num span{color:var(--muted);padding:0 10px 0 6px;font-size:12.5px}
+.num button{border:0;background:#f5f6f8;width:28px;align-self:stretch;cursor:pointer;color:var(--muted)}
+.num button:hover{background:#eceef2}
+input[type=text],input[type=time],select,textarea{border:1px solid var(--line);border-radius:8px;padding:7px 10px;background:#fff;min-height:34px}
+input[type=text]:focus,select:focus,textarea:focus,.num:focus-within{outline:2px solid #c7d6fb;border-color:#9db6f5}
+input[type=range]{width:220px;accent-color:var(--alert)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:#fff}
+.seg button{border:0;background:transparent;padding:7px 14px;cursor:pointer;border-left:1px solid var(--line)}
+.seg button:first-child{border-left:0}
+.seg button.on{background:var(--ink);color:#fff}
+.choice{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}
+.opt{border:1.5px solid var(--line);border-radius:11px;padding:13px 14px;cursor:pointer;background:#fff}
+.opt:hover{border-color:#cfd3db}
+.opt.on{border-color:var(--ink);box-shadow:0 0 0 3px #e7e9ee}
+.opt>b,.opt>div>b{display:block;margin-bottom:3px}.opt span{color:var(--muted);font-size:12.5px;line-height:1.4}.opt span b{display:inline}
+details.adv{border:1px solid var(--line);border-radius:var(--radius);background:#fff;padding:0 18px}
+details.adv summary{cursor:pointer;padding:14px 0;font-weight:600;list-style:none;display:flex;align-items:center;gap:8px}
+details.adv summary::before{content:"›";display:inline-block;transition:.15s;color:var(--muted);font-size:18px;line-height:1}
+details.adv[open] summary::before{transform:rotate(90deg)}
+details.adv .inner{padding-bottom:8px}
+
+/* timeline */
+.timeline{margin:6px 0 4px}
+.tl-bar{display:flex;height:46px;border-radius:10px;overflow:hidden;border:1px solid var(--line)}
+.tl-seg{display:flex;flex-direction:column;justify-content:center;padding:0 10px;min-width:70px;color:#fff;font-size:12px;line-height:1.2;overflow:hidden;white-space:nowrap}.tl-seg b,.tl-seg span{overflow:hidden;text-overflow:ellipsis}
+.tl-seg b{font-size:13px}
+.tl-start,.tl-end{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:6px}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;color:var(--muted);font-size:12.5px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.callout{border-radius:10px;padding:11px 14px;font-size:13px;line-height:1.45;display:flex;gap:10px;align-items:flex-start}
+.callout svg{width:18px;height:18px;flex:none;margin-top:1px}
+.callout.info{background:#f1f4fb;color:#2c3f6b}.callout.ok{background:var(--okBg);color:#155f36}
+.callout.warn{background:var(--warnBg);color:#7a4300}.callout.alert{background:var(--alertBg);color:#8b1d1d}
+
+/* actions list */
+.act{display:grid;grid-template-columns:auto 34px 1fr auto;gap:12px;align-items:center;padding:12px 14px;border:1px solid var(--line);border-radius:11px;background:#fff;margin-bottom:8px}
+.act .ic{width:34px;height:34px;border-radius:9px;background:#f1f2f5;display:grid;place-items:center;color:#4b5160}
+.act .ic svg{width:18px;height:18px}
+.act .t{font-weight:600}.act .d{color:var(--muted);font-size:12.5px;margin-top:2px}
+.act.off{opacity:.55}
+.act .tools{display:flex;gap:2px}
+.order{font-variant-numeric:tabular-nums;color:var(--faint);width:18px;text-align:center}
+.sugg{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px}
+.sugg .opt{display:flex;gap:10px;align-items:flex-start}.sugg .opt .ic svg{width:17px;height:17px}
+
+/* tables */
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-weight:600;color:var(--muted);font-size:12px;padding:8px 10px;border-bottom:1px solid var(--line)}
+td{padding:9px 10px;border-bottom:1px solid var(--line2);font-variant-numeric:tabular-nums}
+tr:last-child td{border-bottom:0}
+.log{font-family:Consolas,"Cascadia Mono",monospace;font-size:12px;background:#0f1115;color:#cfd4dd;border-radius:10px;padding:12px 14px;height:300px;overflow:auto;white-space:pre}
+.log .w{color:#f2c46d}.log .e{color:#ff8a8a}
+
+/* save bar, toast, modal */
+.savebar{position:fixed;left:220px;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:12px 30px;display:flex;align-items:center;justify-content:flex-end;gap:10px;
+  box-shadow:0 -4px 16px rgba(0,0,0,.05);transform:translateY(100%);transition:.2s;z-index:5}
+.savebar.show{transform:none}
+.savebar .msg{margin-right:auto;color:var(--warn);font-weight:500}
+.toast{position:fixed;right:22px;bottom:22px;background:var(--ink);color:#fff;padding:11px 16px;border-radius:10px;box-shadow:0 8px 24px rgba(0,0,0,.18);
+  opacity:0;transform:translateY(8px);transition:.2s;z-index:70;max-width:420px}
+.toast.show{opacity:1;transform:none}.toast.err{background:var(--alert)}
+.modal-back{position:fixed;inset:0;background:rgba(17,19,24,.42);display:none;align-items:center;justify-content:center;z-index:60;padding:20px}
+.modal-back.show{display:flex}
+.modal{background:#fff;border-radius:16px;width:min(640px,100%);max-height:calc(100vh - 40px);overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.25)}
+.modal header{padding:20px 22px 6px}.modal header h3{font-size:18px}.modal header p{margin:5px 0 0;color:var(--muted)}
+.modal .body{padding:12px 22px}
+.modal footer{padding:14px 22px 20px;display:flex;gap:10px;justify-content:flex-end}
+.field{margin-bottom:14px}
+.field label{display:block;font-weight:500;margin-bottom:5px}
+.field .hint{color:var(--muted);font-size:12.3px;margin-top:4px;line-height:1.4}
+.field input[type=text],.field select{width:100%}
+.inline{display:flex;gap:8px;align-items:center}
+.inline input[type=text]{flex:1}
+.check{display:flex;gap:9px;align-items:flex-start;margin:8px 0;cursor:pointer}
+.check input{margin-top:3px}
+.keycap{display:inline-block;border:1px solid #cfd3da;border-bottom-width:2px;border-radius:6px;padding:1px 7px;font-size:12px;background:#fafbfc;margin:0 2px}
+
+/* welcome */
+.welcome{position:fixed;inset:0;background:var(--bg);z-index:40;display:none;overflow:auto}
+.welcome.show{display:flex;align-items:center}
+.wz{width:100%;max-width:760px;margin:auto;padding:46px 30px 60px}
+.dots{display:flex;gap:6px;margin-bottom:28px}
+.dots i{height:5px;flex:1;border-radius:9px;background:#dfe2e8}
+.dots i.on{background:var(--ink)}
+.wz h1{font-size:30px;letter-spacing:-.4px}
+.wz .lead{font-size:15.5px;color:var(--muted);line-height:1.55;margin:10px 0 24px}
+.wz .nav2{display:flex;justify-content:space-between;align-items:center;margin-top:30px}
+.feature{display:flex;gap:14px;align-items:flex-start;padding:12px 0}
+.feature .ic{width:38px;height:38px;border-radius:10px;background:#fff;border:1px solid var(--line);display:grid;place-items:center;flex:none}
+.feature .ic svg{width:20px;height:20px}
+.feature b{display:block;margin-bottom:2px}
+.spin{width:18px;height:18px;border-radius:50%;border:2.5px solid #d6d9df;border-top-color:var(--ink);animation:sp .8s linear infinite;display:inline-block;vertical-align:-4px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.pulse{animation:pu 1.4s ease-in-out infinite}
+@keyframes pu{50%{opacity:.45}}
+@media (max-width:980px){.g32,.g2{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="side">
+    <div class="brand">
+      <svg width="34" height="34" viewBox="0 0 256 256"><rect x="8" y="8" width="240" height="240" rx="52" fill="#262a33"/><path d="M146 30 66 136h54l-20 64 86-104h-54z" fill="#f7b500"/><path d="M98 212l30 12-30 12zM158 212l-30 12 30 12z" fill="#f3f3f5"/><circle cx="128" cy="224" r="8" fill="#f3f3f5"/></svg>
+      <div><b>Blackout Butler</b><small>Made by Adromedary</small></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="grow"></div>
+    <div class="sidestatus" id="sidestatus"></div>
+    <div class="credit" id="credit"></div>
+  </aside>
+  <main class="main" id="main"><div class="page" id="page"></div></main>
+</div>
+<div class="savebar" id="savebar"><span class="msg">You have unsaved changes</span><button class="btn" data-cmd="discard">Discard</button><button class="btn primary" data-cmd="save">Save changes</button></div>
+<div class="toast" id="toast"></div>
+<div class="modal-back" id="modal"><div class="modal" id="modalbox"></div></div>
+<div class="welcome" id="welcome"></div>
+
+<script>
+"use strict";
+/* ======================================================================= icons */
+const I = {
+  home:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>',
+  shield:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l8 3v6c0 4.5-3.4 8.3-8 9-4.6-.7-8-4.5-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>',
+  apps:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></svg>',
+  plug:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 2v6M15 2v6M6 8h12v3a6 6 0 0 1-12 0zM12 17v5"/></svg>',
+  clock:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  info:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></svg>',
+  bolt:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M13.5 2 4 13.5h6.5L9 22l10-12.5h-6.5z"/></svg>',
+  battery:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="7" width="17" height="10" rx="2"/><path d="M22 11v2"/><path d="M6 10v4M9.5 10v4"/></svg>',
+  pc:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>',
+  wall:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="3" width="16" height="18" rx="3"/><path d="M10 9v2M14 9v2M9.5 15a2.5 2.5 0 0 0 5 0"/></svg>',
+  ups:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12.5 6 10 10.5h3l-1.5 4"/><path d="M9 18h6"/></svg>',
+  warn:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.5"/></svg>',
+  check:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>',
+  x:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>',
+  pause:'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>',
+  flask:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6M10 3v6L4.5 19a1.5 1.5 0 0 0 1.3 2h12.4a1.5 1.5 0 0 0 1.3-2L14 9V3"/><path d="M7 15h10"/></svg>',
+  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
+  down:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg>',
+  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  trash:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>',
+  play:'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.5v15l12.5-7.5z"/></svg>',
+  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  search:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></svg>',
+  // action type icons
+  CloseApp:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 8h18M10 12l4 4M14 12l-4 4"/></svg>',
+  KillProcess:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M8 8l8 8M16 8l-8 8"/></svg>',
+  RunProgram:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-5-6-5M12 19h8"/></svg>',
+  SendKeys:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg>',
+  Click:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 9l11 4-5 2-2 5z"/><path d="M5 3v3M3 5h3M3.5 9.5l2-1M9.5 3.5l-1 2"/></svg>',
+  Wait:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 3h10M7 21h10M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/></svg>',
+  WaitForExit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/><path d="M17 3l3 3"/></svg>',
+};
+const TYPES = {
+  CloseApp:{name:"Close an app", hint:"Asks the app to close like clicking ✕, waits, then ends it if it's still running."},
+  WaitForExit:{name:"Wait for an app to exit", hint:"Waits until an app has quit (e.g. after asking Steam to exit)."},
+  RunProgram:{name:"Run a program or command", hint:"Runs as you, without admin rights. Good for 'steam.exe -shutdown' or a script."},
+  SendKeys:{name:"Press keys", hint:"Brings a window to the front and presses keys, e.g. Ctrl+S or Alt+F4."},
+  Click:{name:"Click a button", hint:"Clicks a spot inside a window — record it with 'Capture position'."},
+  KillProcess:{name:"End a process", hint:"Ends it immediately. Unsaved work in it is lost."},
+  Wait:{name:"Pause", hint:"Waits a few seconds before the next step."},
+};
+
+/* ======================================================================= bridge */
+const hasHost = !!(window.chrome && window.chrome.webview);
+let reqId = 0; const pending = new Map();
+function call(name, args){
+  return new Promise((resolve, reject)=>{
+    const id = ++reqId; pending.set(id, {resolve, reject});
+    const msg = {type:"cmd", id, name, args: args ?? null};
+    if (hasHost) window.chrome.webview.postMessage(msg); else Mock.handle(msg);
+  });
+}
+function onHostMessage(m){
+  if (m.type === "state") { S = m.data; onState(); }
+  else if (m.type === "reply") { const p = pending.get(m.id); if (p){ pending.delete(m.id); m.ok ? p.resolve(m.data) : p.reject(new Error(m.error || "Failed")); } }
+  else if (m.type === "toast") toast(m.text, m.error);
+  else if (m.type === "learn") { S.learn = m.data; renderLearn(); }
+  else if (m.type === "navigate") go(m.page);
+}
+if (hasHost) window.chrome.webview.addEventListener("message", e => onHostMessage(e.data));
+
+/* ======================================================================= helpers */
+let S = null, page = "home", draft = null, dirty = false, welcomeStep = 0, editing = null, logLines = null, listKind = "pre";
+const $ = s => document.querySelector(s);
+const cellFor = p => (1.75 + p / 100 * 0.30).toFixed(2);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const clone = o => JSON.parse(JSON.stringify(o));
+const fmtDur = s => { s = Math.max(0, Math.round(s)); if (s < 60) return s + " s"; const m = Math.floor(s/60), r = s%60; if (m < 60) return r ? `${m} min ${r} s` : `${m} min`; return `${Math.floor(m/60)} h ${m%60} min`; };
+const fmtTime = iso => { const d = new Date(iso); return d.toLocaleDateString(undefined,{day:"numeric",month:"short"}) + ", " + d.toLocaleTimeString(undefined,{hour:"2-digit",minute:"2-digit"}); };
+const v = (x, d=1, unit="") => x == null ? "—" : (typeof x === "number" ? x.toFixed(d) : x) + unit;
+function toast(text, err){ const t = $("#toast"); t.textContent = text; t.className = "toast show" + (err ? " err" : ""); clearTimeout(t._h); t._h = setTimeout(()=> t.className = "toast", 3800); }
+async function run(name, args, okText){ try { const r = await call(name, args); if (okText) toast(okText); return r; } catch(e){ toast(e.message, true); throw e; } }
+
+/* ======================================================================= nav */
+const PAGES = [["home","Dashboard",I.home],["protect","Protection",I.shield],["apps","Before shutdown",I.apps],["ups","My UPS",I.plug],["history","History",I.clock],["about","About",I.info]];
+function renderNav(){
+  $("#nav").innerHTML = PAGES.map(([id,name,ic]) => `<button class="${page===id?"on":""}" data-go="${id}">${ic}<span>${name}</span></button>`).join("");
+}
+function go(p){
+  if (dirty && (p !== page) && !["protect","apps","ups"].includes(p) && !confirm("Discard unsaved changes?")) return;
+  if (dirty && !["protect","apps","ups"].includes(p)) discard();
+  page = p; logLines = null; renderNav(); renderPage(true); $("#main").scrollTop = 0;
+  if (p === "history") loadLog();
+}
+
+/* ======================================================================= state handling */
+function onState(){
+  if (!draft) draft = clone(S.settings);
+  else if (!dirty && JSON.stringify(draft) !== JSON.stringify(S.settings)) {   // changed by the app (learn mode, welcome, connection memory)
+    draft = clone(S.settings);
+    if (["protect","apps","ups"].includes(page) && !$("#modal").classList.contains("show")) renderPage(true);
+  }
+  if (!onState._init) { onState._init = true; renderNav(); renderPage(true); if (page === "history") loadLog(); }
+  if (S.firstRun && !$("#welcome").classList.contains("show") && !onState._welcomed){ onState._welcomed = true; openWelcome(); }
+  renderSide();
+  if (["home","history","about"].includes(page)) renderPage(false);
+  else if (page === "ups") renderUpsLive();
+  else if (page === "protect") renderPlanLive();
+  if ($("#welcome").classList.contains("show")) renderWelcome(false);
+  if (S.learn) renderLearn();
+}
+
+function levelOf(){
+  const st = S.status;
+  return st.level;
+}
+function renderSide(){
+  const st = S.status, col = {ok:"var(--ok)",warn:"var(--warn)",alert:"var(--alert)",off:"var(--off)",sim:"var(--sim)"}[st.level];
+  $("#sidestatus").innerHTML = `<span class="dot" style="background:${col}"></span><b style="color:#fff">${esc(st.short)}</b><small>${esc(S.ups.connected ? S.ups.name : (S.ups.problem || "Not connected"))}</small>`;
+  $("#credit").textContent = "v" + S.version + " · MIT licence";
+}
+
+function renderPage(full){
+  const el = $("#page");
+  const r = { home: pHome, protect: pProtect, apps: pApps, ups: pUps, history: pHistory, about: pAbout }[page];
+  if (full || ["home","history","about"].includes(page)) {
+    const keepScroll = $("#main").scrollTop;
+    el.innerHTML = r();
+    if (page === "home") drawChart();
+    if (page === "history" && logLines) renderLog();
+    $("#main").scrollTop = keepScroll;
+  }
+  updateSaveBar();
+}
+
+/* ======================================================================= DASHBOARD */
+function heroHtml(){
+  const st = S.status, ico = {ok:I.shield, warn:I.battery, alert:I.bolt, off:I.plug, sim:I.flask}[st.level];
+  let right = "";
+  if (st.state === "Countdown" || st.state === "Grace" || st.state === "RunningActions") {
+    right = `<div class="row">${st.countdownLeft != null ? `<div style="text-align:right;margin-right:8px"><div class="big-count">${Math.ceil(st.countdownLeft)}<span style="font-size:18px"> s</span></div><div class="small muted">until shutdown</div></div>` : ""}
+      <button class="btn" data-cmd="cancelShutdown">Cancel this time</button><button class="btn danger" data-cmd="shutdownNow">Shut down now</button></div>`;
+  } else if (st.state === "Suppressed" || st.state === "PausedOnBattery") {
+    right = `<button class="btn danger" data-cmd="shutdownNow">Shut down now</button>`;
+  } else if (st.simulation) {
+    right = `<button class="btn" data-cmd="stopSim">Stop simulation</button>`;
+  } else if (st.paused) {
+    right = `<button class="btn primary" data-cmd="resume">Resume protection</button>`;
+  } else if (!S.ups.connected) {
+    right = `<div class="row"><button class="btn" data-cmd="reconnect">Search again</button><button class="btn primary" data-cmd="learn">Find my UPS</button></div>`;
+  } else {
+    right = `<button class="btn" data-cmd="simulate">${I.flask}Test with a fake outage</button>`;
+  }
+  let bar = "";
+  if (st.state === "Countdown" && st.countdownTotal) {
+    const pct = 100 - (st.countdownLeft / st.countdownTotal * 100);
+    bar = `<div class="bar" style="margin-top:12px;max-width:560px"><i style="width:${pct}%;background:var(--alert)"></i></div>`;
+  }
+  return `<section class="hero ${st.level}"><div class="ico">${ico}</div><div><h1>${esc(st.title)}</h1><p>${esc(st.detail)}</p>${bar}
+    ${st.actionsProgress ? `<p class="small" style="margin-top:8px"><span class="spin"></span>&nbsp; ${esc(st.actionsProgress)}</p>` : ""}</div>${right}</section>`;
+}
+
+function flowHtml(){
+  const r = S.reading, on = r && !r.onBattery, conn = S.ups.connected;
+  const wireIn = !conn ? "none" : on ? "" : "cut", wireOut = !conn ? "none" : on ? "" : "batt";
+  const watts = r && r.watts != null ? `≈ ${Math.round(r.watts)} W` : "";
+  return `<div class="flow">
+    <div class="node ${conn && r && r.onBattery ? "dead" : ""}"><div class="lbl">${I.wall} Wall power</div>
+      <div class="val">${conn && r ? (r.onBattery ? "Off" : (r.input != null ? v(r.input,0," V") : "On")) : "—"}</div>
+      <div class="sub">${r && r.freq != null && !r.onBattery ? v(r.freq,1," Hz") : (r && r.onBattery ? "Power cut" : "&nbsp;")}</div></div>
+    <div class="wire ${wireIn}"></div>
+    <div class="node"><div class="lbl">${I.ups} UPS</div>
+      <div class="val">${r ? (r.onBattery ? "On battery" : "Mains") : "—"}</div>
+      <div class="sub">${r && r.load != null ? `Load ${r.load}% ${watts ? "· " + watts : ""}` : esc(S.ups.connected ? S.ups.name : "Not connected")}</div></div>
+    <div class="wire ${wireOut}"></div>
+    <div class="node"><div class="lbl">${I.pc} Your PC</div>
+      <div class="val">${r && r.output != null ? v(r.output,0," V") : (conn ? "Powered" : "—")}</div>
+      <div class="sub">${S.status.level === "alert" ? "Shutting down soon" : "Protected"}</div></div>
+  </div>`;
+}
+
+function batteryCard(){
+  const r = S.reading, b = S.battery;
+  if (!r) return `<div class="card"><h3>Battery</h3><div class="empty">No reading yet</div></div>`;
+  const pct = r.pct, col = pct == null ? "var(--off)" : pct < S.settings.protection.criticalPercent ? "var(--alert)" : pct < 50 ? "var(--warn)" : "var(--ok)";
+  const runtime = r.runtime != null ? `<b>${fmtDur(r.runtime)}</b> left, as reported by the UPS` : (b.longest ? `Longest outage so far: <b>${fmtDur(b.longest.seconds)}</b> at ${b.longest.load}% load${b.longest.minPct >= 0 ? `, battery stayed above ≈${b.longest.minPct}%` : ""}.` : "No outages recorded yet — runtime will be shown after the first one.");
+  return `<div class="card"><h3>Battery <small>${r.pct != null && r.pctEstimated ? "estimated from voltage" : (r.pct != null ? "reported by the UPS" : "")}</small></h3>
+    <div class="batt-big"><span class="pct" style="color:${col}">${pct != null ? (r.pctEstimated ? "≈" : "") + pct + "%" : "—"}</span>
+      <span class="muted">${r.onBattery ? "discharging" : "charged / charging"}</span></div>
+    <div class="bar" style="margin:10px 0 12px"><i style="width:${pct ?? 0}%;background:${col}"></i></div>
+    <div class="small muted" style="line-height:1.5">${runtime}</div>
+    ${r.cellV != null ? `<hr><div class="row between small"><span class="muted">Battery voltage</span><span>${v(r.packV,1," V")} <span class="faint">(${v(r.cellV,2)} V per cell)</span></span></div>` : ""}
+  </div>`;
+}
+
+function readingsCard(){
+  const r = S.reading;
+  if (!r) return `<div class="card"><h3>Readings</h3><div class="empty">${esc(S.ups.problem || "Waiting for the UPS…")}</div></div>`;
+  const stat = (k, val) => `<div class="stat"><div class="k">${k}</div><div class="v">${val}</div></div>`;
+  return `<div class="card"><h3>Readings <small>updated ${r.age < 2 ? "just now" : Math.round(r.age) + " s ago"}</small></h3>
+    <div class="stats">
+      ${stat("Input voltage", v(r.input,1,'<small> V</small>'))}${stat("Output voltage", v(r.output,1,'<small> V</small>'))}${stat("Frequency", v(r.freq,1,'<small> Hz</small>'))}
+      ${stat("Load", r.load != null ? r.load + '<small> %</small>' : "—")}${stat("Power draw", r.watts != null ? "≈ " + Math.round(r.watts) + '<small> W</small>' : "—")}${stat("Temperature", v(r.temp,0,'<small> °C</small>'))}
+    </div><hr><div class="chips">${(r.flags||[]).map(f => `<span class="chip ${f.level||""}">${esc(f.text)}</span>`).join("")}</div></div>`;
+}
+
+function pHome(){
+  const recent = (S.recent || []).slice(0, 5);
+  return `${heroHtml()}${flowHtml()}
+  <div class="grid g32">
+    <div class="card"><h3>Last 15 minutes <small><span style="color:#2f62d8">━</span> input voltage &nbsp; <span style="color:#c46a00">━</span> battery</small></h3><canvas id="chart" height="190"></canvas></div>
+    ${batteryCard()}
+  </div>
+  <div class="grid g32" style="margin-top:16px">
+    ${readingsCard()}
+    <div class="card"><h3>Recent power events <button class="btn ghost sm" data-go="history">All history</button></h3>
+      <div class="list">${recent.length ? recent.map(outageRow).join("") : `<div class="empty">No power events yet. Nice.</div>`}</div></div>
+  </div>`;
+}
+
+function outageRow(o){
+  const cls = {Blip:"b-off",Restored:"b-ok",RestoredDuringActions:"b-ok",Shutdown:"b-ok",CriticalShutdown:"b-alert",DryRun:"b-sim",Interrupted:"b-off"}[o.outcome] || "b-off";
+  return `<div class="li"><div class="grow"><div class="t">${fmtTime(o.start)}</div><div class="d">${fmtDur(o.duration)} on battery${o.maxLoad ? ` · up to ${o.maxLoad}% load` : ""}${o.minPct >= 0 ? ` · lowest ≈${o.minPct}%` : ""}</div></div>
+    <span class="badge ${o.simulated ? "b-sim" : cls}">${esc(o.simulated ? "Test" : o.outcomeText)}</span></div>`;
+}
+
+function drawChart(){
+  const c = $("#chart"); if (!c) return;
+  const dpr = window.devicePixelRatio || 1, W = c.clientWidth, H = 190;
+  c.width = W * dpr; c.height = H * dpr; const g = c.getContext("2d"); g.scale(dpr, dpr);
+  const L = 40, R = 40, T = 8, B = 22, w = W - L - R, h = H - T - B, now = Date.now(), t0 = now - 15*60*1000;
+  const X = t => L + (t - t0) / (now - t0) * w, Yv = x => T + h - Math.min(260, Math.max(0, x)) / 260 * h, Yp = p => T + h - p / 100 * h;
+  g.font = "11px Segoe UI, sans-serif"; g.fillStyle = "#9aa0ac"; g.strokeStyle = "#eef0f3"; g.lineWidth = 1;
+  [0, 100, 200, 250].forEach(x => { const y = Yv(x); g.beginPath(); g.moveTo(L, y); g.lineTo(L + w, y); g.stroke(); g.fillText(x + " V", 2, y + 4); });
+  [0, 50, 100].forEach(p => g.fillText(p + "%", L + w + 6, Yp(p) + 4));
+  [15, 10, 5, 0].forEach(m => { const x = X(now - m*60000); g.fillText(m ? `−${m} min` : "now", x - (m ? 18 : 10), H - 5); });
+  const pts = (S.chart || []).filter(p => p.t >= t0);
+  if (pts.length < 2) { g.fillStyle = "#9aa0ac"; g.fillText("Collecting readings…", L + 12, T + 20); return; }
+  g.fillStyle = "rgba(209,47,47,.10)";
+  for (let i = 0; i < pts.length - 1; i++) if (pts[i].batt) g.fillRect(X(pts[i].t), T, Math.max(1, X(pts[i+1].t) - X(pts[i].t)), h);
+  const line = (key, Y, col) => { g.strokeStyle = col; g.lineWidth = 2; g.beginPath(); let started = false;
+    pts.forEach(p => { if (p[key] == null) { started = false; return; } const x = X(p.t), y = Y(p[key]); started ? g.lineTo(x, y) : g.moveTo(x, y); started = true; }); g.stroke(); };
+  line("in", Yv, "#2f62d8"); line("pct", Yp, "#c46a00");
+}
+window.addEventListener("resize", () => { if (page === "home") drawChart(); });
+
+/* ======================================================================= PROTECTION */
+function sw(path, checked){ return `<label class="switch"><input type="checkbox" data-bind="${path}" ${checked ? "checked" : ""}><i></i></label>`; }
+function num(path, val, unit, min, max, step=1){ return `<span class="num"><button data-step="${path}|${-step}|${min}|${max}">−</button><input type="text" inputmode="numeric" data-bind="${path}" data-min="${min}" data-max="${max}" value="${val}"><span>${unit}</span><button data-step="${path}|${step}|${min}|${max}">+</button></span>`; }
+function setting(title, desc, control, disabled){ return `<div class="setting ${disabled ? "disabled" : ""}"><div><div class="t">${title}</div>${desc ? `<div class="d">${desc}</div>` : ""}</div><div>${control}</div></div>`; }
+
+function planHtml(){
+  const p = draft.protection, pl = S.plan, acts = draft.preShutdownActions.filter(a => a.enabled);
+  const segs = [
+    {k:"grace", label:"Wait", sec:p.graceSeconds, col:"#e0a32e", hint:"silent"},
+    {k:"countdown", label:"Countdown", sec:p.countdownSeconds, col:"#d1543c", hint:"you can cancel"},
+    {k:"actions", label:"Your apps", sec:pl.actionsTypical, col:"#7b5cd6", hint: acts.length + " step" + (acts.length===1?"":"s")},
+    {k:"sweep", label:"Other apps", sec:p.closeRemainingApps ? Math.min(p.closeRemainingSeconds, pl.sweepTypical) : 0, col:"#3e7bd9", hint:"save & quit"},
+    {k:"off", label:p.mode === "Hibernate" ? "Hibernate" : "Power off", sec:pl.offTypical, col:"#3b3f49", hint:"Windows"},
+  ].filter(s => s.sec > 0);
+  const total = segs.reduce((a, s) => a + s.sec, 0);
+  const bar = segs.map(s => `<div class="tl-seg" style="flex:${Math.max(s.sec, total*0.09)};background:${s.col}" title="${s.label}: ${s.sec} s"><b>${s.label}</b><span>${s.sec} s</span></div>`).join("");
+  let verdict = "";
+  if (pl.runtime != null) {
+    verdict = total < pl.runtime * 0.6 ? `<div class="callout ok">${I.check}<div>Your UPS reports <b>${fmtDur(pl.runtime)}</b> of battery — plenty of margin.</div></div>`
+      : `<div class="callout alert">${I.warn}<div>Your UPS reports only <b>${fmtDur(pl.runtime)}</b> of battery. Shorten the countdown or the app steps.</div></div>`;
+  } else if (S.battery.longest) {
+    const L = S.battery.longest;
+    verdict = `<div class="callout info">${I.info}<div>Your UPS doesn't report runtime. Your longest power cut so far lasted <b>${fmtDur(L.seconds)}</b> at ${L.load}% load${L.minPct >= 0 ? ` and the battery was still at ≈${L.minPct}%` : ""} — the low-battery safety below covers the rest.</div></div>`;
+  }
+  return `<div class="timeline"><div class="tl-bar">${bar}</div>
+    <div class="tl-start"><span>Power fails</span><span><b style="color:var(--ink)">PC off after about ${fmtDur(total)}</b>${pl.actionsMax > pl.actionsTypical ? ` <span class="faint">(at most ${fmtDur(total - pl.actionsTypical + pl.actionsMax)} if an app is slow)</span>` : ""}</span></div></div>
+    <div style="margin-top:12px">${verdict}</div>`;
+}
+function renderPlanLive(){ const el = $("#plan"); if (el) el.innerHTML = planHtml(); }
+
+function pProtect(){
+  const p = draft.protection, u = draft.ui, sys = S.system;
+  const pctNote = S.reading && S.reading.pctEstimated
+    ? `Your UPS doesn't report its charge, so it's estimated from the battery voltage (${draft.protection.criticalPercent}% ≈ ${cellFor(draft.protection.criticalPercent)} V per cell under load).`
+    : "Your UPS reports its own charge level.";
+  return `<div class="pagehead"><div><h2>Protection</h2><p>What happens, step by step, when the power goes out.</p></div></div>
+  <div class="card section"><h3>When the power fails</h3><div id="plan">${planHtml()}</div></div>
+
+  <div class="card section">
+    ${setting("Ignore short power blips", "Power cuts shorter than this are ignored silently — e.g. the few seconds it takes to switch between the grid and a generator.", num("protection.graceSeconds", p.graceSeconds, "s", 0, 600))}
+    ${setting("Countdown before shutting down", "A window counts down with Cancel and Shut-down-now buttons. If the power comes back, it cancels by itself.", num("protection.countdownSeconds", p.countdownSeconds, "s", 0, 3600))}
+    ${setting("If the power comes back while your apps are being closed", "Stop and keep the PC running (recommended), or finish shutting down anyway.",
+      `<div class="seg" data-segbind="protection.abortIfPowerReturns"><button data-val="true" class="${p.abortIfPowerReturns ? "on" : ""}">Stop</button><button data-val="false" class="${!p.abortIfPowerReturns ? "on" : ""}">Finish</button></div>`)}
+  </div>
+
+  <div class="card section"><h3>Low battery safety</h3>
+    ${setting("Shut down immediately when the battery is low", "Skips the countdown so the PC is off before the battery runs flat. Your app steps are skipped too, unless you allow them below.", sw("protection.criticalImmediate", p.criticalImmediate))}
+    ${setting(`Low means below <b id="critv">${p.criticalPercent}%</b>`, pctNote, `<input type="range" min="5" max="60" step="1" data-bind="protection.criticalPercent" value="${p.criticalPercent}">`, !p.criticalImmediate)}
+    ${setting("Also trust the UPS's own low-battery alarm", "Most UPSes raise this a little before they run out.", sw("protection.useUpsLowFlag", p.useUpsLowFlag), !p.criticalImmediate)}
+    ${setting("Still run my app steps on low battery", "Only if they are quick — the battery may not last.", sw("protection.criticalRunsActions", p.criticalRunsActions), !p.criticalImmediate)}
+  </div>
+
+  <div class="card section"><h3>How to shut down</h3>
+    <div class="choice" style="margin-bottom:6px">
+      <div class="opt ${p.mode === "Shutdown" ? "on" : ""}" data-pick="protection.mode|Shutdown"><b>Shut down</b><span>Recommended. Clean and reliable; your apps reopen next time as normal.</span></div>
+      <div class="opt ${p.mode === "Hibernate" ? "on" : ""}" data-pick="protection.mode|Hibernate"><b>Hibernate</b><span>Saves everything that's open and restores it later. ${sys.hibernate ? "Available on this PC." : "<b style='color:var(--warn)'>Hibernation is off on this PC</b> — it will shut down instead."}</span></div>
+    </div>
+    ${setting("Close every other app first", "After your own steps, every app still open is asked to save and quit (the same message Windows sends at shutdown). Whatever is still running after a few seconds is ended. Windows itself is never touched.", sw("protection.closeRemainingApps", p.closeRemainingApps))}
+    ${setting("Never show “apps are preventing shutdown”", "Applies to every shutdown on this PC, not just power failures — Windows closes stuck apps by itself instead of waiting for you.", sw("protection.autoEndTasksEverywhere", p.autoEndTasksEverywhere))}
+  </div>
+
+  <div class="card section"><h3>Alerts</h3>
+    ${setting("Show the countdown window", "Appears on top without stealing focus from your game.", sw("ui.showCountdownWindow", u.showCountdownWindow))}
+    ${setting("Alarm sound during the countdown", "", sw("ui.alarmSound", u.alarmSound))}
+    ${setting("Notifications", "Power lost / restored, connection problems.", sw("ui.notifications", u.notifications))}
+    ${setting("Notify about ignored blips too", "", sw("ui.notifyBlips", u.notifyBlips), !u.notifications)}
+    ${setting("Report the last shutdown at sign-in", "After a power failure, shows what happened and confirms Windows shut down cleanly. Also warns you about any unclean shutdown.", sw("ui.reportLastShutdown", u.reportLastShutdown))}
+  </div>
+
+  <div class="card section"><h3>General</h3>
+    ${setting("Start with Windows", sys.startup ? "On — starts with admin rights at sign-in, without a prompt." : "Off — Blackout Butler won't protect you until you open it.", `<label class="switch"><input type="checkbox" data-cmdtoggle="setStartup" ${sys.startup ? "checked" : ""}><i></i></label>`)}
+    ${setting("Test mode", "Everything runs for real — countdown, your app steps — except the final power-off. Use it to try your setup.", sw("protection.dryRun", p.dryRun))}
+  </div>
+
+  <details class="adv section"><summary>Advanced</summary><div class="inner">
+    ${setting("Give other apps this long to quit", "Before they are ended.", num("protection.closeRemainingSeconds", p.closeRemainingSeconds, "s", 2, 120), !p.closeRemainingApps)}
+    ${setting("Time limit for your app steps", "If a step hangs, shutdown goes ahead after this.", num("protection.maxActionsSeconds", p.maxActionsSeconds, "s", 10, 1800))}
+    ${setting("Low-battery confirmation", "Readings in a row before acting (filters the brief voltage dip when power is lost).", num("protection.criticalSamples", p.criticalSamples, "", 1, 20))}
+    ${setting("Hard power-off if Windows hangs", "Seconds after the shutdown starts.", num("protection.escalationSeconds", p.escalationSeconds, "s", 15, 600))}
+    ${setting("Also report ordinary shutdowns at sign-in", "", sw("ui.reportNormalShutdowns", u.reportNormalShutdowns))}
+  </div></details>`;
+}
+
+/* ======================================================================= APPS */
+function actTitle(a){ return a.label || TYPES[a.type].name; }
+function actDesc(a){
+  const t = a.processName ? `<b>${esc(a.processName.replaceAll(";", ", "))}</b>` : "the app in front";
+  let s = { CloseApp:`Close ${t} — wait ${a.timeoutSeconds} s${a.killAfterTimeout ? ", then end it" : ""}`,
+    KillProcess:`End ${t}`, WaitForExit:`Wait up to ${a.timeoutSeconds} s for ${t} to quit${a.killAfterTimeout ? ", then end it" : ""}`,
+    RunProgram:`Run <b>${esc((a.path.split(/[\\/]/).pop()) || "?")}</b> ${esc(a.arguments)}`,
+    SendKeys:`Press ${(a.keys||"").split(",").map(k => `<span class="keycap">${esc(k.trim())}</span>`).join(" then ")} in ${t}`,
+    Click:`${a.doubleClick ? "Double-click" : "Click"} at ${a.x}, ${a.y} in ${t}`, Wait:`Wait ${a.waitSeconds} s` }[a.type];
+  if (a.onlyIfRunning) s += ` <span class="faint">· only if ${esc(a.onlyIfRunning)} is running</span>`;
+  if (a.delayBeforeMs) s = `<span class="faint">after ${a.delayBeforeMs/1000} s ·</span> ` + s;
+  return s;
+}
+function pApps(){
+  const list = listKind === "pre" ? draft.preShutdownActions : draft.restoreActions;
+  const sugg = (S.suggestions || []).filter(s => s.installed);
+  return `<div class="pagehead"><div><h2>Before shutdown</h2><p>Steps that run, in order, when the countdown ends — so downloads stop cleanly and games close.</p></div>
+    <div class="row"><button class="btn" data-cmd="testList">${I.play} Try these steps now</button><button class="btn primary" data-cmd="addAction">${I.plus} Add a step</button></div></div>
+  <div class="row" style="margin-bottom:14px"><div class="seg" id="listkind"><button class="${listKind==="pre"?"on":""}" data-list="pre">When shutting down (${draft.preShutdownActions.length})</button><button class="${listKind==="restore"?"on":""}" data-list="restore">If power comes back mid-way (${draft.restoreActions.length})</button></div></div>
+  ${listKind === "restore" ? `<div class="callout info" style="margin-bottom:12px">${I.info}<div>These run only if the power returns <i>after</i> your shutdown steps already started — e.g. to restart Steam that was just closed.</div></div>` : ""}
+  <div id="actlist">${list.length ? list.map((a, i) => `
+    <div class="act ${a.enabled ? "" : "off"}">
+      <label class="switch" title="On/off"><input type="checkbox" data-actenable="${i}" ${a.enabled ? "checked" : ""}><i></i></label>
+      <div class="ic">${I[a.type]}</div>
+      <div><div class="t"><span class="order">${i+1}.</span> ${esc(actTitle(a))}</div><div class="d">${actDesc(a)}</div></div>
+      <div class="tools"><button class="btn ghost sm" data-actmove="${i}|-1" title="Move up" ${i===0?"disabled":""}>${I.up}</button><button class="btn ghost sm" data-actmove="${i}|1" title="Move down" ${i===list.length-1?"disabled":""}>${I.down}</button>
+        <button class="btn ghost sm" data-actedit="${i}" title="Edit">${I.edit}</button><button class="btn ghost sm" data-actdel="${i}" title="Remove">${I.trash}</button></div>
+    </div>`).join("") : `<div class="card empty">No steps yet. Add one, or pick a suggestion below.</div>`}</div>
+  ${listKind === "pre" ? `<div class="section" style="margin-top:22px"><h3 style="font-size:15px;margin-bottom:10px">Suggestions for this PC</h3>
+    <div class="sugg">${(S.presets||[]).map(p => `<div class="opt" data-preset="${p.id}"><div class="ic" style="width:30px;height:30px;border-radius:8px;background:#f1f2f5;display:grid;place-items:center;flex:none">${I[p.icon] || I.CloseApp}</div>
+      <div><b>${esc(p.name)} ${p.installed ? `<span class="chip ok" style="font-size:10.5px;padding:1px 7px;margin-left:4px">found</span>` : ""}</b><span>${esc(p.hint)}</span></div></div>`).join("")}</div></div>` : ""}
+  <div class="callout info" style="margin-top:18px">${I.info}<div>After these steps, <b>every other open app</b> is asked to save and quit${draft.protection.closeRemainingApps ? "" : " — <b>this is currently turned off</b> on the Protection page"}. You only need steps here for apps that need special handling.</div></div>`;
+}
+
+/* action editor */
+function openEditor(idx, preset){
+  const list = listKind === "pre" ? draft.preShutdownActions : draft.restoreActions;
+  editing = { idx, a: preset ? clone(preset) : (idx == null ? null : clone(list[idx])) };
+  if (!editing.a) { pickType(); return; }
+  renderEditor();
+}
+function pickType(){
+  showModal(`<header><h3>Add a step</h3><p>What should happen?</p></header><div class="body"><div class="choice">${Object.entries(TYPES).map(([k, t]) =>
+    `<div class="opt" data-newtype="${k}"><b style="display:flex;gap:8px;align-items:center">${I[k].replace("<svg", '<svg width="16" height="16"')} ${t.name}</b><span>${t.hint}</span></div>`).join("")}</div></div>
+    <footer><button class="btn" data-cmd="closeModal">Cancel</button></footer>`);
+}
+function blank(type){ return {enabled:true,type,label:"",delayBeforeMs:0,onlyIfRunning:"",processName:"",windowTitleContains:"",timeoutSeconds:type==="WaitForExit"?30:15,killAfterTimeout:true,path:"",arguments:"",waitForProgram:true,hidden:false,keys:type==="SendKeys"?"Ctrl+S":"",x:0,y:0,relativeToWindow:true,button:"Left",doubleClick:false,waitSeconds:2}; }
+function renderEditor(){
+  const a = editing.a, t = a.type, target = ["CloseApp","KillProcess","WaitForExit","SendKeys","Click"].includes(t);
+  const f = (label, html, hint) => `<div class="field"><label>${label}</label>${html}${hint ? `<div class="hint">${hint}</div>` : ""}</div>`;
+  const txt = (k, ph="") => `<input type="text" data-ed="${k}" value="${esc(a[k])}" placeholder="${esc(ph)}">`;
+  const n = (k, unit, min, max) => `<span class="num"><input type="text" data-ed="${k}" data-num="1" value="${a[k]}" style="width:70px"><span>${unit}</span></span>`;
+  const chk = (k, label) => `<label class="check"><input type="checkbox" data-ed="${k}" ${a[k] ? "checked" : ""}><span>${label}</span></label>`;
+  let body = f("Name <span class='faint'>(optional)</span>", txt("label", TYPES[t].name));
+  if (target) body += f("App", `<div class="inline">${txt("processName", "e.g. steam  or  xdm-app")}<button class="btn" data-cmd="pickProcess">${I.search} Pick</button></div>`,
+      t === "SendKeys" || t === "Click" ? "Leave empty to use whatever window is in front. Several names: separate with ;" : "The process name, without .exe. Several: separate with ;");
+  if (t === "SendKeys" || t === "Click") body += f("Window title contains <span class='faint'>(optional)</span>", txt("windowTitleContains"));
+  if (t === "RunProgram") body += f("Program", `<div class="inline">${txt("path", "C:\\Program Files\\...")}<button class="btn" data-cmd="browse">Browse…</button></div>`) + f("Arguments", txt("arguments")) +
+      chk("waitForProgram", "Wait for it to finish") + chk("hidden", "Run hidden");
+  if (t === "SendKeys") body += f("Keys", `<div class="inline">${txt("keys", "Ctrl+S")}<button class="btn" data-cmd="recordKeys" id="recbtn">Record</button></div>`, "Examples: Ctrl+S · Alt+F4 · Esc · several in a row: Ctrl+S, Alt+F4");
+  if (t === "Click") body += f("Position inside the window", `<div class="inline">${n("x","x")}${n("y","y")}<button class="btn" data-cmd="capture">Capture position…</button></div>`, "Capture: hover over the button within 3 seconds and keep still.") +
+      chk("doubleClick", "Double-click");
+  if (["CloseApp","WaitForExit","RunProgram"].includes(t)) body += f(t === "RunProgram" ? "Wait at most" : "Give it", n("timeoutSeconds", "seconds"));
+  if (["CloseApp","WaitForExit"].includes(t)) body += chk("killAfterTimeout", "End it if it's still running after that");
+  if (t === "Wait") body += f("Wait", n("waitSeconds", "seconds"));
+  body += `<details style="margin-top:6px"><summary class="muted" style="cursor:pointer">More options</summary><div style="padding-top:12px">
+    ${f("Only if this app is running <span class='faint'>(optional)</span>", txt("onlyIfRunning", "e.g. steam"), "Skip this step otherwise. Stops 'steam -shutdown' from starting Steam when it isn't open.")}
+    ${f("Wait before this step", n("delayBeforeMs", "ms"))}</div></details>`;
+  showModal(`<header><h3>${editing.idx == null ? "Add" : "Edit"}: ${TYPES[t].name}</h3><p>${TYPES[t].hint}</p></header><div class="body">${body}</div>
+    <footer><button class="btn" data-cmd="testAction" style="margin-right:auto">${I.play} Test this step</button><button class="btn" data-cmd="closeModal">Cancel</button><button class="btn primary" data-cmd="saveAction">${editing.idx == null ? "Add step" : "Save"}</button></footer>`);
+}
+function showModal(html){ $("#modalbox").innerHTML = html; $("#modal").classList.add("show"); }
+function closeModal(){ $("#modal").classList.remove("show"); editing = null; recording = false; }
+let recording = false;
+
+/* ======================================================================= UPS */
+function renderUpsLive(){ const el = $("#upslive"); if (el) el.innerHTML = upsLiveHtml(); }
+function upsLiveHtml(){
+  const u = S.ups;
+  if (!u.connected) return `<div class="callout ${u.busyPort ? "alert" : "warn"}">${I.warn}<div><b>${esc(u.problem || "No UPS connected")}</b>
+      ${u.scanning ? `<div class="small" style="margin-top:3px"><span class="spin"></span> ${esc(u.scanning)}</div>` : ""}
+      ${u.busyPort ? `<div class="small" style="margin-top:4px">Another program has ${esc(u.busyPort)} open — usually the UPS maker's own software. Stop it below.</div>` : ""}</div></div>
+    <div class="row" style="margin-top:12px"><button class="btn" data-cmd="reconnect">${I.search} Search again</button><button class="btn primary" data-cmd="learn">Find my UPS step by step</button></div>`;
+  const caps = u.caps, cap = (on, t) => `<span class="chip ${on ? "ok" : ""}">${on ? "✓" : "–"} ${t}</span>`;
+  return `<div class="row" style="gap:16px;align-items:flex-start"><div class="ic" style="width:52px;height:52px;border-radius:12px;background:var(--okBg);color:var(--ok);display:grid;place-items:center;flex:none">${I.ups.replace("<svg",'<svg width="28" height="28"')}</div>
+    <div style="flex:1"><h3 style="font-size:18px;margin:0">${esc(u.name)}</h3><div class="muted" style="margin-top:2px">${esc(u.protocol)} · ${esc(u.target)}</div>
+    <dl class="kv" style="margin-top:14px">
+      ${u.ratedVA ? `<dt>Rating</dt><dd>${u.ratedVA} VA${u.ratedV ? ` · ${u.ratedV} V` : ""}</dd>` : ""}
+      ${u.batteryNominal ? `<dt>Battery</dt><dd>${u.batteryNominal} V (${u.cells} cells)</dd>` : ""}
+      ${u.firmware ? `<dt>Firmware</dt><dd>${esc(u.firmware)}</dd>` : ""}
+      <dt>What it reports</dt><dd><div class="chips">${cap(caps.voltages,"Voltages")}${cap(caps.load,"Load")}${cap(caps.charge,"Charge %")}${cap(caps.runtime,"Runtime")}${cap(caps.batteryVoltage,"Battery voltage")}${cap(caps.temperature,"Temperature")}</div></dd>
+      <dt>What it can do</dt><dd><div class="chips">${cap(caps.beeper,"Mute beeper")}${cap(caps.selfTest,"Self-test")}${cap(caps.upsOff,"Switch itself off")}</div></dd>
+    </dl></div>
+    <div class="row"><button class="btn" data-cmd="reconnect">Reconnect</button></div></div>`;
+}
+function pUps(){
+  const c = draft.connection, u = S.ups, ups = draft.ups, sys = S.system;
+  const places = sys.places || [];
+  const beeper = S.reading && S.reading.beeper;
+  return `<div class="pagehead"><div><h2>My UPS</h2><p>Connection, controls and the UPS's own settings.</p></div></div>
+  <div class="card section" id="upslive">${upsLiveHtml()}</div>
+
+  <div class="card section"><h3>Connection</h3>
+    ${setting("How to find the UPS", "Automatic checks USB and serial ports by itself and remembers where it found the UPS.",
+      `<div class="seg" data-segbind="connection.mode"><button data-val="Auto" class="${c.mode==="Auto"?"on":""}">Automatic</button><button data-val="Fixed" class="${c.mode==="Fixed"?"on":""}">Choose</button></div>`)}
+    ${c.mode === "Fixed" ? setting("Use this connection", "", `<select data-place="1" style="min-width:300px">${places.map(p => `<option value="${esc(p.driver + "|" + p.target)}" ${p.driver===c.driver && p.target===c.target ? "selected" : ""}>${esc(p.label)}</option>`).join("")}</select>`) : ""}
+    ${setting("UPS not found or not recognised?", "A short guided test: unplug and replug the UPS's USB cable, then cut the power for 15 seconds. Blackout Butler works out how your UPS reports a power cut and remembers it.", `<button class="btn" data-cmd="learn">Find my UPS step by step</button>`)}
+    ${(c.learnedProfiles||[]).length ? setting("Learned UPS profiles", c.learnedProfiles.map(p => `${esc(p.name || "USB UPS")} (${p.vendorId.toString(16).padStart(4,"0").toUpperCase()}:${p.productId.toString(16).padStart(4,"0").toUpperCase()})`).join("<br>"), `<button class="btn sm" data-cmd="forgetProfiles">Forget</button>`) : ""}
+  </div>
+
+  <div class="card section"><h3>Other UPS software <small>only one program can talk to the UPS at a time</small></h3>
+    ${(sys.services||[]).length ? (sys.services).map(s => `<div class="li"><div class="grow"><div class="t">${esc(s.display || s.name)}</div><div class="d">${esc(s.name)} · ${esc(s.status)} · starts ${esc(s.start)}</div></div>
+      ${s.status === "Running" || s.start !== "Disabled" ? `<button class="btn sm" data-svc="stop|${esc(s.name)}">Stop &amp; disable</button>` : `<button class="btn sm" data-svc="start|${esc(s.name)}">Re-enable</button>`}</div>`).join("")
+      : `<div class="muted">None found.</div>`}
+  </div>
+
+  <div class="card section"><h3>Beeper</h3>
+    ${setting(beeper == null ? "Beeper" : beeper ? "The beeper is on" : "The beeper is muted", u.caps.beeper ? "The UPS beeps while on battery." : "This UPS can't control its beeper from the PC.",
+      `<button class="btn" data-cmd="toggleBeeper" ${!u.caps.beeper || beeper == null ? "disabled" : ""}>${beeper ? "Mute" : "Unmute"}</button>`, !u.caps.beeper)}
+    ${setting("Quiet hours", `Keep the beeper muted from <input type="time" data-bind="ups.quietStart" value="${ups.quietStart}"> to <input type="time" data-bind="ups.quietEnd" value="${ups.quietEnd}">, and on the rest of the day.`, sw("ups.quietHoursEnabled", ups.quietHoursEnabled), !u.caps.beeper)}
+  </div>
+
+  <div class="card section"><h3>Tests &amp; maintenance</h3>
+    ${setting("Battery self-test", "The UPS switches to battery for about 10 seconds to check it. A weak battery may drop the load.", `<div class="row"><button class="btn" data-cmd="selfTest" ${!u.caps.selfTest ? "disabled" : ""}>Run self-test</button></div>`, !u.caps.selfTest)}
+    ${setting("Switch the UPS off after the PC shuts down", "Saves the battery from draining to zero. Output comes back by itself when mains returns. <b>Experimental</b> — test it once while watching.", sw("ups.upsOffAfterShutdown", ups.upsOffAfterShutdown), !u.caps.upsOff)}
+    ${setting("…after", "Must be longer than your PC takes to shut down.", num("ups.upsOffDelaySeconds", ups.upsOffDelaySeconds, "s", 12, 600), !u.caps.upsOff || !ups.upsOffAfterShutdown)}
+  </div>
+
+  <details class="adv section"><summary>Advanced connection</summary><div class="inner">
+    ${setting("Serial speed", "Megatec and APC use 2400.", `<select data-bind="connection.baud" data-int="1">${[2400,4800,9600,19200].map(b => `<option ${b===c.baud?"selected":""}>${b}</option>`).join("")}</select>`)}
+    ${setting("DTR line on", "Most UPS cables draw power from it. Leave on.", sw("connection.dtr", c.dtr))}
+    ${setting("Read the UPS every", "", num("connection.pollIntervalMs", c.pollIntervalMs, "ms", 500, 10000, 500))}
+  </div></details>`;
+}
+
+/* ======================================================================= HISTORY */
+function pHistory(){
+  const all = S.recent || [], real = all.filter(o => !o.simulated);
+  const shut = real.filter(o => /Shutdown/.test(o.outcome)).length, blips = real.filter(o => o.outcome === "Blip").length;
+  const longest = real.filter(o => o.outcome !== "Blip").sort((a,b) => b.duration - a.duration)[0];
+  const stat = (k, val, sub) => `<div class="card"><div class="muted small">${k}</div><div style="font-size:26px;font-weight:600;margin-top:4px">${val}</div><div class="small faint">${sub||"&nbsp;"}</div></div>`;
+  return `<div class="pagehead"><div><h2>History</h2><p>Every power event, and what Blackout Butler did.</p></div>
+    <div class="row"><button class="btn" data-cmd="lastReport">Last shutdown report</button><button class="btn" data-cmd="openCsv">Open as spreadsheet</button></div></div>
+  <div class="grid g3" style="grid-template-columns:repeat(4,1fr);margin-bottom:16px">
+    ${stat("Power events", real.length, `${blips} short blip${blips===1?"":"s"}`)}${stat("Safe shutdowns", shut, "by Blackout Butler")}
+    ${stat("Longest on battery", longest ? fmtDur(longest.duration) : "—", longest ? `${longest.maxLoad}% load` : "")}${stat("Tests", all.length - real.length, "simulated outages")}
+  </div>
+  <div class="card section" style="padding:6px 8px"><table><thead><tr><th>When</th><th>On battery</th><th>What happened</th><th>Lowest battery</th><th>Peak load</th></tr></thead><tbody>
+    ${all.length ? all.map(o => `<tr><td>${fmtTime(o.start)}</td><td>${fmtDur(o.duration)}</td><td>${outageRow(o).match(/<span class="badge[^]*?<\/span>/)[0]}</td><td>${o.minPct >= 0 ? "≈" + o.minPct + "%" : (o.minCell ? o.minCell.toFixed(2) + " V/cell" : "—")}</td><td>${o.maxLoad ? o.maxLoad + "%" : "—"}</td></tr>`).join("")
+      : `<tr><td colspan="5" class="empty">Nothing yet.</td></tr>`}</tbody></table></div>
+  <div class="card"><h3>Activity log <span class="row"><button class="btn ghost sm" data-cmd="refreshLog">Refresh</button><button class="btn ghost sm" data-cmd="openLogs">Open log folder</button></span></h3><div class="log" id="log">Loading…</div></div>`;
+}
+async function loadLog(){ try { logLines = await call("getLog"); renderLog(); } catch {} }
+function renderLog(){ const el = $("#log"); if (!el || !logLines) return; el.innerHTML = logLines.map(l => { const c = l.includes("[WARN") ? "w" : l.includes("[ERROR") ? "e" : ""; return `<span class="${c}">${esc(l)}</span>`; }).join("\n"); el.scrollTop = el.scrollHeight; }
+
+/* ======================================================================= ABOUT */
+function pAbout(){
+  return `<div class="card" style="padding:34px;display:flex;gap:26px;align-items:center">
+    <svg width="96" height="96" viewBox="0 0 256 256"><rect x="8" y="8" width="240" height="240" rx="52" fill="#1d2027"/><path d="M146 30 66 136h54l-20 64 86-104h-54z" fill="#f7b500"/><path d="M98 212l30 12-30 12zM158 212l-30 12 30 12z" fill="#f3f3f5"/><circle cx="128" cy="224" r="8" fill="#f3f3f5"/></svg>
+    <div><h2 style="font-size:28px">Blackout Butler</h2><p class="muted" style="font-size:15px;margin:4px 0 10px">Tidies up and turns the lights off before the battery does.</p>
+    <div class="chips"><span class="chip">Version ${esc(S.version)}</span><span class="chip">MIT licence</span><span class="chip ${S.elevated ? "ok" : "warn"}">${S.elevated ? "Running with admin rights" : "Running without admin rights"}</span></div>
+    <p style="margin:16px 0 0;font-weight:600">Made by Adromedary</p></div></div>
+  <div class="grid g2" style="margin-top:16px">
+    <div class="card"><h3>Files</h3><dl class="kv" style="grid-template-columns:110px 1fr;word-break:break-all">${Object.entries(S.paths||{}).map(([k,p]) => `<dt>${esc(k)}</dt><dd class="small">${esc(p)}</dd>`).join("")}</dl></div>
+    <div class="card"><h3>Help</h3><div class="stack small" style="line-height:1.5">
+      <div><b>Supported UPSes:</b> Megatec Q1 (most budget UPSes — SVC, Mustek, Powercom and many more), Voltronic, APC Smart, standard USB HID UPSes (APC, CyberPower, Eaton…), Megatec-over-USB, plus anything you teach it with “Find my UPS step by step”.</div>
+      <div><b>Something wrong?</b> Open an issue on GitHub with your UPS model and the log file.</div>
+      <div class="row wrap"><button class="btn sm" data-cmd="welcome">Show the welcome tour again</button><button class="btn sm" data-cmd="openLogs">Open logs</button></div></div></div>
+  </div>`;
+}
+
+/* ======================================================================= WELCOME */
+function openWelcome(){ welcomeStep = 0; $("#welcome").classList.add("show"); renderWelcome(true); }
+const PRESETS = { quick:{g:5,c:15,name:"Quick",d:"For short-runtime UPSes. Off in about 30 s."}, balanced:{g:5,c:30,name:"Balanced",d:"Recommended. Rides out generator switch-overs."}, patient:{g:15,c:60,name:"Patient",d:"Waits longer in case the power comes back."} };
+let wzPreset = "balanced", wzPicks = null;
+function renderWelcome(full){
+  const el = $("#welcome"), N = 5, u = S.ups;
+  const dots = `<div class="dots">${Array.from({length:N},(_, i) => `<i class="${i <= welcomeStep ? "on" : ""}"></i>`).join("")}</div>`;
+  if (!full && welcomeStep !== 1 && welcomeStep !== 4) return;
+  let body = "";
+  if (welcomeStep === 0) body = `
+    <svg width="64" height="64" viewBox="0 0 256 256"><rect x="8" y="8" width="240" height="240" rx="52" fill="#1d2027"/><path d="M146 30 66 136h54l-20 64 86-104h-54z" fill="#f7b500"/><path d="M98 212l30 12-30 12zM158 212l-30 12 30 12z" fill="#f3f3f5"/><circle cx="128" cy="224" r="8" fill="#f3f3f5"/></svg>
+    <h1 style="margin-top:18px">Welcome to Blackout Butler</h1><p class="lead">When the power fails, your UPS buys you a few minutes. Blackout Butler uses them well: it closes your downloads and games properly and shuts the PC down safely — before the battery runs out.</p>
+    <div class="feature"><div class="ic">${I.plug}</div><div><b>Reads your UPS</b><span class="muted">Works with most UPSes over USB or serial — and can learn the ones it doesn't know.</span></div></div>
+    <div class="feature"><div class="ic">${I.apps}</div><div><b>Closes things properly</b><span class="muted">Steam, download managers, games — each gets a chance to save first.</span></div></div>
+    <div class="feature"><div class="ic">${I.shield}</div><div><b>Shuts down for sure</b><span class="muted">No app can hold up the shutdown, and you get a report at your next sign-in.</span></div></div>
+    <div class="nav2"><span class="faint small">Takes about a minute.</span><button class="btn primary" data-wz="next">Get started</button></div>`;
+  else if (welcomeStep === 1) {
+    const st = u.connected ? `<div class="callout ok" style="font-size:14px">${I.check}<div><b>Found: ${esc(u.name)}</b><br>${esc(u.protocol)} on ${esc(u.target)}${S.reading ? ` · input ${v(S.reading.input,0," V")}, load ${S.reading.load ?? "—"}%` : ""}</div></div>`
+      : u.busyPort ? `<div class="callout alert">${I.warn}<div><b>Your UPS is in use by another program.</b><br>Its own software is holding ${esc(u.busyPort)}. Stop it below, then Blackout Butler connects by itself.</div></div>
+        ${(S.system.services||[]).filter(s => s.status === "Running").map(s => `<div class="li"><div class="grow"><b>${esc(s.display || s.name)}</b><div class="d">${esc(s.name)}</div></div><button class="btn primary sm" data-svc="stop|${esc(s.name)}">Stop &amp; disable</button></div>`).join("")}`
+      : `<div class="callout info">${u.scanning ? `<span class="spin"></span>` : I.search}<div><b>${u.scanning ? "Looking for your UPS…" : esc(u.problem || "Looking for your UPS…")}</b>${u.scanning ? `<br><span class="small">${esc(u.scanning)}</span>` : ""}</div></div>
+        <p class="muted">Make sure the UPS's USB (or serial) cable is plugged into this PC. Not found after a minute?</p>
+        <button class="btn" data-cmd="learn">Find my UPS step by step</button>`;
+    body = `<h1>Your UPS</h1><p class="lead">Blackout Butler checks your USB and serial ports for a UPS.</p>${st}
+      <div class="nav2"><button class="btn ghost" data-wz="back">Back</button><button class="btn primary" data-wz="next">${u.connected ? "Continue" : "Skip for now"}</button></div>`;
+  }
+  else if (welcomeStep === 2) body = `<h1>When the power fails…</h1><p class="lead">How long should Blackout Butler wait before shutting down? You can fine-tune this later.</p>
+    <div class="choice">${Object.entries(PRESETS).map(([k, p]) => `<div class="opt ${wzPreset===k?"on":""}" data-wzpreset="${k}"><b>${p.name}</b><span>Ignore blips under ${p.g} s, then a ${p.c} s countdown. ${p.d}</span></div>`).join("")}</div>
+    <div class="callout info" style="margin-top:16px">${I.shield}<div>Whatever you pick, <b>low battery always triggers an immediate shutdown</b>.</div></div>
+    <div class="nav2"><button class="btn ghost" data-wz="back">Back</button><button class="btn primary" data-wz="next">Continue</button></div>`;
+  else if (welcomeStep === 3) {
+    if (!wzPicks) wzPicks = new Set((S.presets||[]).filter(p => p.installed && p.recommended).map(p => p.id));
+    body = `<h1>Apps to close first</h1><p class="lead">These get stopped properly before the shutdown. Every other open app is asked to save and quit automatically.</p>
+    <div class="sugg">${(S.presets||[]).filter(p => p.installed || p.recommended).map(p => `<label class="opt ${wzPicks.has(p.id)?"on":""}" style="display:flex;gap:10px"><input type="checkbox" data-wzpick="${p.id}" ${wzPicks.has(p.id)?"checked":""} style="margin-top:3px">
+      <div><b>${esc(p.name)} ${p.installed ? `<span class="chip ok" style="font-size:10.5px;padding:1px 7px">found</span>` : ""}</b><span>${esc(p.hint)}</span></div></label>`).join("")}</div>
+    <div class="nav2"><button class="btn ghost" data-wz="back">Back</button><button class="btn primary" data-wz="next">Continue</button></div>`;
+  }
+  else if (welcomeStep === 4) body = `<h1>All set</h1><p class="lead">One last thing.</p>
+    <div class="card">${setting("Start with Windows", "Recommended. Starts with admin rights at sign-in — no prompt.", `<label class="switch"><input type="checkbox" id="wzstart" ${S.system.startup || !onState._wzStartTouched ? "checked" : ""}><i></i></label>`)}
+    ${setting("Try it now", S.status.simulation ? `<span class="pulse">${esc(S.status.title)} — ${esc(S.status.detail)}</span>` : "Runs a pretend power cut: countdown and your app steps happen for real, but the PC is not shut down.", `<button class="btn" data-cmd="${S.status.simulation ? "stopSim" : "simulate"}">${S.status.simulation ? "Stop test" : "Run a test outage"}</button>`)}</div>
+    <div class="nav2"><button class="btn ghost" data-wz="back">Back</button><button class="btn brand" data-wz="finish">Finish</button></div>`;
+  el.innerHTML = `<div class="wz">${dots}${body}</div>`;
+}
+
+/* ======================================================================= LEARN */
+function renderLearn(){
+  const l = S.learn; if (!l) return;
+  const ic = l.done ? (l.success ? `<div style="width:44px;height:44px;border-radius:12px;background:var(--okBg);color:var(--ok);display:grid;place-items:center">${I.check}</div>`
+    : `<div style="width:44px;height:44px;border-radius:12px;background:var(--alertBg);color:var(--alert);display:grid;place-items:center">${I.warn}</div>`) : `<span class="spin" style="width:28px;height:28px;border-width:3px"></span>`;
+  showModal(`<header><h3>Find my UPS</h3><p>Follow the steps — Blackout Butler watches what changes.</p></header>
+    <div class="body"><div class="row" style="gap:16px;align-items:flex-start">${ic}<div style="flex:1"><h3 style="font-size:17px">${esc(l.title)}</h3><p class="muted" style="margin:6px 0 0;line-height:1.5">${esc(l.text)}</p>
+      ${l.detail ? `<pre class="small" style="white-space:pre-wrap;background:#f5f6f8;border-radius:8px;padding:10px;margin-top:10px">${esc(l.detail)}</pre>` : ""}</div></div>
+      <div class="bar" style="margin-top:18px"><i style="width:${l.percent}%;background:${l.done && !l.success ? "var(--alert)" : "var(--ok)"}"></i></div></div>
+    <footer>${l.done ? (l.success ? `<button class="btn" data-cmd="learnCancel">Discard</button><button class="btn primary" data-cmd="learnAccept">Use this UPS</button>` : `<button class="btn primary" data-cmd="learnCancel">Close</button>`)
+      : `${l.canSkip ? `<button class="btn" data-cmd="learnSkip">${esc(l.confirmLabel)}</button>` : ""}${l.canConfirm ? `<button class="btn primary" data-cmd="learnConfirm">${esc(l.confirmLabel)}</button>` : ""}<button class="btn ghost" data-cmd="learnCancel">Cancel</button>`}</footer>`);
+}
+
+/* ======================================================================= binding & events */
+function getPath(o, p){ return p.split(".").reduce((a, k) => a?.[k], o); }
+function setPath(o, p, val){ const ks = p.split("."); const last = ks.pop(); ks.reduce((a, k) => a[k], o)[last] = val; }
+function markDirty(){ dirty = JSON.stringify(draft) !== JSON.stringify(S.settings); updateSaveBar(); }
+function updateSaveBar(){ $("#savebar").classList.toggle("show", dirty); }
+function discard(){ draft = clone(S.settings); dirty = false; updateSaveBar(); if (["protect","apps","ups"].includes(page)) renderPage(true); }
+async function save(){
+  try { await call("saveSettings", draft); S.settings = clone(draft); dirty = false; updateSaveBar(); toast("Saved"); if (["protect","apps","ups"].includes(page)) renderPage(true); }
+  catch (e) { toast(e.message, true); }
+}
+const RERENDER_ON = ["protection.criticalImmediate","protection.closeRemainingApps","ui.notifications","connection.mode","ups.upsOffAfterShutdown","protection.mode"];
+document.addEventListener("input", e => {
+  const t = e.target;
+  if (t.dataset.bind) {
+    let val = t.type === "checkbox" ? t.checked : t.value;
+    if (t.type === "range") { val = +val; const cv = $("#critv"); if (cv) cv.textContent = val + "%"; }
+    if (t.dataset.int) val = +val;
+    if (t.dataset.min != null && t.type === "text") { if (!/^\d+$/.test(val)) return; val = +val; }
+    setPath(draft, t.dataset.bind, val); markDirty();
+    if (page === "protect") renderPlanLive();
+    if (t.type === "range" && page === "protect") { const d = t.closest(".setting").querySelector(".d"); if (d && S.reading && S.reading.pctEstimated) d.textContent = `Your UPS doesn't report its charge, so it's estimated from the battery voltage (${val}% ≈ ${cellFor(val)} V per cell under load).`; }
+    if (RERENDER_ON.includes(t.dataset.bind)) renderPage(true);
+  }
+  if (t.dataset.ed && editing) { editing.a[t.dataset.ed] = t.type === "checkbox" ? t.checked : (t.dataset.num ? (+t.value || 0) : t.value); }
+  if (t.dataset.wzpick) { t.checked ? wzPicks.add(t.dataset.wzpick) : wzPicks.delete(t.dataset.wzpick); t.closest(".opt").classList.toggle("on", t.checked); }
+  if (t.id === "wzstart") onState._wzStartTouched = true;
+});
+document.addEventListener("change", e => {
+  const t = e.target;
+  if (t.dataset.bind && t.dataset.min != null && t.type === "text") {      // clamp on blur
+    let n = Math.min(+t.dataset.max, Math.max(+t.dataset.min, +t.value || 0)); t.value = n; setPath(draft, t.dataset.bind, n); markDirty(); if (page === "protect") renderPlanLive();
+  }
+  if (t.dataset.place) { const [d, tg] = t.value.split("|"); draft.connection.driver = d; draft.connection.target = tg; markDirty(); }
+  if (t.dataset.cmdtoggle) run(t.dataset.cmdtoggle, t.checked).catch(() => t.checked = !t.checked);
+  if (t.dataset.actenable != null) { const list = listKind === "pre" ? draft.preShutdownActions : draft.restoreActions; list[+t.dataset.actenable].enabled = t.checked; markDirty(); renderPage(true); }
+});
+document.addEventListener("keydown", e => {
+  if (recording && editing) {
+    e.preventDefault();
+    if (["Control","Shift","Alt","Meta"].includes(e.key)) return;
+    const parts = []; if (e.ctrlKey) parts.push("Ctrl"); if (e.shiftKey) parts.push("Shift"); if (e.altKey) parts.push("Alt"); if (e.metaKey) parts.push("Win");
+    const map = {" ":"Space",Escape:"Esc",ArrowUp:"Up",ArrowDown:"Down",ArrowLeft:"Left",ArrowRight:"Right",Enter:"Enter",Tab:"Tab",Backspace:"Backspace",Delete:"Delete",Home:"Home",End:"End",PageUp:"PageUp",PageDown:"PageDown",MediaPlayPause:"MediaPlayPause"};
+    let k = map[e.key] || (e.key.length === 1 ? e.key.toUpperCase() : e.key);
+    parts.push(k); editing.a.keys = parts.join("+"); recording = false; renderEditor(); return;
+  }
+  if (e.key === "Escape" && $("#modal").classList.contains("show") && !S.learn) closeModal();
+});
+document.addEventListener("click", async e => {
+  const b = e.target.closest("[data-go],[data-cmd],[data-step],[data-pick],[data-segbind] button,[data-list],[data-actmove],[data-actedit],[data-actdel],[data-preset],[data-newtype],[data-svc],[data-wz],[data-wzpreset]");
+  if (!b) { if (e.target.id === "modal" && !S.learn) closeModal(); return; }
+  const d = b.dataset;
+  if (d.go) return go(d.go);
+  if (d.step) { const [path, st, mn, mx] = d.step.split("|"); const val = Math.min(+mx, Math.max(+mn, (+getPath(draft, path) || 0) + +st)); setPath(draft, path, val); const inp = b.parentElement.querySelector("input"); inp.value = val; markDirty(); if (page === "protect") renderPlanLive(); return; }
+  if (d.pick) { const [path, val] = d.pick.split("|"); setPath(draft, path, val); markDirty(); renderPage(true); return; }
+  if (b.parentElement.dataset.segbind) { const path = b.parentElement.dataset.segbind; let val = b.dataset.val; if (val === "true" || val === "false") val = val === "true"; setPath(draft, path, val);
+    if (path === "connection.mode" && val === "Fixed" && !draft.connection.target && S.system.places?.length) { draft.connection.driver = S.system.places[0].driver; draft.connection.target = S.system.places[0].target; }
+    markDirty(); renderPage(true); return; }
+  if (d.list) { listKind = d.list; renderPage(true); return; }
+  const list = listKind === "pre" ? draft.preShutdownActions : draft.restoreActions;
+  if (d.actmove) { const [i, dir] = d.actmove.split("|").map(Number); const j = i + dir; [list[i], list[j]] = [list[j], list[i]]; markDirty(); renderPage(true); return; }
+  if (d.actedit) return openEditor(+d.actedit);
+  if (d.actdel) { list.splice(+d.actdel, 1); markDirty(); renderPage(true); return; }
+  if (d.preset) { const acts = await run("presetActions", d.preset); acts.forEach(a => draft.preShutdownActions.push(a)); listKind = "pre"; markDirty(); renderPage(true); toast(`Added ${acts.length} step${acts.length===1?"":"s"} — remember to save`); return; }
+  if (d.newtype) { editing = { idx: null, a: blank(d.newtype) }; renderEditor(); return; }
+  if (d.svc) { const [op, name] = d.svc.split("|"); await run(op === "stop" ? "stopService" : "startService", name, op === "stop" ? `${name} stopped and disabled` : `${name} re-enabled`); return; }
+  if (d.wzpreset) { wzPreset = d.wzpreset; renderWelcome(true); return; }
+  if (d.wz) {
+    if (d.wz === "next") { welcomeStep++; renderWelcome(true); }
+    else if (d.wz === "back") { welcomeStep--; renderWelcome(true); }
+    else if (d.wz === "finish") {
+      const p = PRESETS[wzPreset];
+      await run("finishWelcome", { grace: p.g, countdown: p.c, presets: [...(wzPicks || [])], startup: $("#wzstart")?.checked ?? true });
+      draft = null; $("#welcome").classList.remove("show"); go("home"); toast("You're protected");
+    }
+    return;
+  }
+  switch (d.cmd) {
+    case "save": return save();
+    case "discard": return discard();
+    case "closeModal": return closeModal();
+    case "simulate": return run("simulate", false);
+    case "stopSim": return run("stopSimulation");
+    case "cancelShutdown": return run("cancel");
+    case "shutdownNow": if (confirm("Run your shutdown steps and shut down now?")) run("shutdownNow"); return;
+    case "resume": return run("resume");
+    case "reconnect": return run("reconnect", null, "Searching for the UPS…");
+    case "learn": return run("learnStart");
+    case "learnSkip": return run("learnSkip");
+    case "learnConfirm": return run("learnConfirm");
+    case "learnCancel": await run("learnCancel"); S.learn = null; closeModal(); return;
+    case "learnAccept": await run("learnAccept", null, "Saved — connecting to your UPS"); S.learn = null; closeModal(); draft = null; return;
+    case "toggleBeeper": return run("setBeeper", !(S.reading && S.reading.beeper));
+    case "selfTest": if (confirm("The UPS will run on battery for about 10 seconds. Continue?")) run("selfTest", null, "Self-test started"); return;
+    case "forgetProfiles": draft.connection.learnedProfiles = []; markDirty(); renderPage(true); return;
+    case "addAction": return openEditor(null);
+    case "testList": { const l = list.filter(a => a.enabled); if (!l.length) return toast("No steps turned on", true); if (!confirm(`Run ${l.length} step${l.length===1?"":"s"} now? Apps may really be closed. The PC will not shut down.`)) return;
+      const res = await run("testActions", l); showModal(`<header><h3>Test results</h3></header><div class="body">${res.map(r => `<div class="li"><span style="color:${r.ok ? "var(--ok)" : "var(--alert)"};width:18px">${r.ok ? I.check : I.x}</span><div class="grow"><div class="t">${esc(r.name)}</div><div class="d">${esc(r.message)}</div></div></div>`).join("")}</div><footer><button class="btn primary" data-cmd="closeModal">Close</button></footer>`); return; }
+    case "testAction": { const r = await run("testActions", [editing.a]); toast((r[0].ok ? "✓ " : "✗ ") + r[0].message, !r[0].ok); return; }
+    case "saveAction": { const target = listKind === "pre" ? draft.preShutdownActions : draft.restoreActions; if (editing.idx == null) target.push(editing.a); else target[editing.idx] = editing.a; closeModal(); markDirty(); renderPage(true); return; }
+    case "pickProcess": { const ps = await run("listProcesses"); showPicker(ps); return; }
+    case "browse": { const p = await run("browseProgram"); if (p) { editing.a.path = p; renderEditor(); } return; }
+    case "capture": { const r = await run("capturePosition"); if (r) { editing.a.x = r.x; editing.a.y = r.y; editing.a.processName = r.process; renderEditor(); toast(`Captured ${r.x}, ${r.y} in ${r.title || r.process}`); } return; }
+    case "recordKeys": recording = true; $("#recbtn").textContent = "Press keys…"; return;
+    case "refreshLog": return loadLog();
+    case "openLogs": return run("openLogs");
+    case "openCsv": return run("openHistoryCsv");
+    case "lastReport": return run("showLastReport");
+    case "welcome": return openWelcome();
+  }
+});
+function showPicker(ps){
+  const back = clone(editing);
+  showModal(`<header><h3>Pick an app</h3><p>Apps with open windows right now.</p></header><div class="body"><div class="list">${ps.map(p => `<div class="li" style="cursor:pointer" data-pickproc="${esc(p.name)}"><div class="ic" style="width:28px;height:28px;border-radius:7px;background:#f1f2f5;display:grid;place-items:center">${I.CloseApp.replace("<svg",'<svg width="15" height="15"')}</div><div class="grow"><div class="t">${esc(p.name)}</div><div class="d">${esc(p.title)}</div></div></div>`).join("")}</div></div><footer><button class="btn" id="pickback">Back</button></footer>`);
+  $("#modalbox").onclick = ev => {
+    const li = ev.target.closest("[data-pickproc]");
+    if (li) { editing = back; const cur = (editing.a.processName || "").split(";").map(s => s.trim()).filter(Boolean); if (!cur.includes(li.dataset.pickproc)) cur.push(li.dataset.pickproc); editing.a.processName = cur.join(";"); $("#modalbox").onclick = null; renderEditor(); }
+    if (ev.target.id === "pickback") { editing = back; $("#modalbox").onclick = null; renderEditor(); }
+  };
+}
+
+/* ======================================================================= mock host (browser preview) */
+const Mock = {
+  t0: Date.now(), sim: null, learnStep: -1,
+  settings: {schemaVersion:2,
+    connection:{mode:"Auto",driver:null,target:null,lastDriver:"megatec-serial",lastTarget:"COM5",baud:2400,dtr:true,pollIntervalMs:2000,learnedProfiles:[]},
+    protection:{graceSeconds:5,countdownSeconds:30,criticalImmediate:true,criticalPercent:20,useUpsLowFlag:true,criticalSamples:3,criticalRunsActions:false,abortIfPowerReturns:true,mode:"Shutdown",escalationSeconds:60,dryRun:false,maxActionsSeconds:120,closeRemainingApps:true,closeRemainingSeconds:10,autoEndTasksEverywhere:false},
+    ups:{quietHoursEnabled:false,quietStart:"23:00",quietEnd:"08:00",upsOffAfterShutdown:false,upsOffDelaySeconds:120},
+    ui:{showCountdownWindow:true,alarmSound:true,notifications:true,notifyBlips:false,reportLastShutdown:true,reportNormalShutdowns:false},
+    preShutdownActions:[
+      {enabled:true,type:"RunProgram",label:"Ask Steam to exit",delayBeforeMs:0,onlyIfRunning:"steam",processName:"",windowTitleContains:"",timeoutSeconds:10,killAfterTimeout:true,path:"C:\\Program Files (x86)\\Steam\\steam.exe",arguments:"-shutdown",waitForProgram:true,hidden:false,keys:"",x:0,y:0,relativeToWindow:true,button:"Left",doubleClick:false,waitSeconds:2},
+      {enabled:true,type:"WaitForExit",label:"Wait for Steam to exit",delayBeforeMs:0,onlyIfRunning:"",processName:"steam",windowTitleContains:"",timeoutSeconds:30,killAfterTimeout:true,path:"",arguments:"",waitForProgram:true,hidden:false,keys:"",x:0,y:0,relativeToWindow:true,button:"Left",doubleClick:false,waitSeconds:2},
+      {enabled:true,type:"CloseApp",label:"Close XDM",delayBeforeMs:0,onlyIfRunning:"",processName:"xdm-app;xdman;xdm",windowTitleContains:"",timeoutSeconds:10,killAfterTimeout:true,path:"",arguments:"",waitForProgram:true,hidden:false,keys:"",x:0,y:0,relativeToWindow:true,button:"Left",doubleClick:false,waitSeconds:2}],
+    restoreActions:[], firstRunDone:true},
+  state(){
+    const now = Date.now(), el = (now - this.t0) / 1000, sim = this.sim, simEl = sim ? (now - sim) / 1000 : 0;
+    const onB = !!sim, input = onB ? 0 : 242.6 + Math.sin(el/7) * 0.8, cell = onB ? Math.max(1.9, 2.08 - simEl * 0.003) : 2.24;
+    const pct = onB ? Math.round((cell - 1.75) / 0.30 * 100) : Math.round((2.24 - 2.0) / 0.25 * 100);
+    let st;
+    if (!sim) st = {level:"ok",state:"OnMains",short:"Protected",title:"You're protected",detail:"If the power fails, Blackout Butler waits 5 s, counts down 30 s, closes Steam and XDM, then shuts down — your PC is safely off about 1 min later.",countdownLeft:null};
+    else if (simEl < 5) st = {level:"sim",state:"Grace",short:"Test: on battery",title:"Test outage: running on battery",detail:"Ignoring it for a few seconds in case it's just a blip.",countdownLeft:null};
+    else if (simEl < 35) st = {level:"sim",state:"Countdown",short:"Test: shutting down",title:"Test outage: shutting down in " + Math.ceil(35 - simEl) + " s",detail:"This is a test — the countdown and your app steps are real, the shutdown is not.",countdownLeft:35 - simEl,countdownTotal:30};
+    else st = {level:"sim",state:"DryRunDone",short:"Test finished",title:"Test finished — the PC would be shutting down now",detail:"Steam and XDM were closed. Nothing was actually shut down.",countdownLeft:null};
+    st.simulation = !!sim; st.paused = false; st.dryRun = false; st.actionsProgress = null;
+    const chart = []; for (let i = 0; i < 450; i++) { const t = now - (449 - i) * 2000; const bt = i > 300 && i < 322; chart.push({t, in: bt ? 0 : 242.5 + Math.sin(i/9), pct: bt ? 92 - (i-300)*1.2 : Math.min(96, 88 + (i-322)*0.12 > 96 ? 96 : (i < 300 ? 96 : 88 + (i-322)*0.12)), load:19, batt:bt}); }
+    return {
+      version:"1.0.0", elevated:true, firstRun: !this.welcomed && /welcome/.test(location.hash),
+      status: st,
+      ups:{connected:true,name:"880 VA UPS",protocol:"Megatec Q1 (serial / USB-serial cable)",target:"COM5",firmware:"R1.00.48",ratedVA:880,ratedV:220,ratedA:4,batteryNominal:24,cells:12,
+           caps:{voltages:true,load:true,batteryVoltage:true,charge:false,runtime:false,temperature:true,beeper:true,selfTest:true,upsOff:true},problem:null,busyPort:null,scanning:null},
+      reading:{age:1,onBattery:onB,input,output:219.8,freq:onB?50.0:50.2,load:19,watts:134,pct,pctEstimated:true,cellV:cell,packV:cell*12,runtime:null,temp:44,beeper:true,
+        flags:[onB?{text:"On battery",level:"warn"}:{text:"On mains",level:"ok"},{text:"Online (double-conversion) UPS"},{text:"Beeper on"}]},
+      battery:{longest:{seconds:44,load:18,minPct:67}},
+      plan:{actionsTypical:14,actionsMax:50,sweepTypical:4,offTypical:8,runtime:null},
+      chart,
+      recent:[
+        {start:"2026-12-14T17:26:44",duration:44,outcome:"Shutdown",outcomeText:"Shut down safely",minPct:70,maxLoad:18,simulated:false},
+        {start:"2026-12-14T09:00:43",duration:44,outcome:"Shutdown",outcomeText:"Shut down safely",minPct:67,maxLoad:18,simulated:false},
+        {start:"2026-12-14T05:07:20",duration:2,outcome:"Blip",outcomeText:"Blip, ignored",minPct:-1,maxLoad:18,simulated:false},
+        {start:"2026-12-14T04:40:39",duration:39,outcome:"Shutdown",outcomeText:"Shut down safely",minPct:60,maxLoad:20,simulated:false},
+        {start:"2026-12-14T04:34:28",duration:39,outcome:"Shutdown",outcomeText:"Shut down safely",minPct:67,maxLoad:21,simulated:false},
+        {start:"2026-12-14T04:20:10",duration:40,outcome:"DryRun",outcomeText:"Test",minPct:72,maxLoad:19,simulated:true}],
+      settings: this.settings,
+      system:{startup:true,hibernate:false,autoEndTasks:false,services:[{name:"upsMonitor",display:"upsMonitor",status:"Stopped",start:"Disabled"}],
+        places:[{driver:"serial",target:"COM5",label:"COM5 — USB-SERIAL CH340"},{driver:"serial",target:"COM1",label:"COM1 — Communications Port"},{driver:"windows-power",target:"Windows power",label:"Windows power (standard USB UPS)"}]},
+      presets:[
+        {id:"steam",name:"Steam",hint:"Exits Steam cleanly so downloads resume next time.",icon:"RunProgram",installed:true,recommended:true},
+        {id:"xdm",name:"Xtreme Download Manager",hint:"Lets XDM save its downloads, then closes it.",icon:"CloseApp",installed:true,recommended:true},
+        {id:"qbittorrent",name:"qBittorrent",hint:"Closes qBittorrent so it saves torrent progress.",icon:"CloseApp",installed:false,recommended:false},
+        {id:"idm",name:"Internet Download Manager",hint:"Closes IDM after it saves its queue.",icon:"CloseApp",installed:false,recommended:false},
+        {id:"save",name:"Save the app in front",hint:"Presses Ctrl+S in whatever window is in front.",icon:"SendKeys",installed:false,recommended:false},
+        {id:"media",name:"Pause media",hint:"Sends the Play/Pause media key.",icon:"SendKeys",installed:false,recommended:false}],
+      learn: null,
+      paths:{Program:"C:\\Program Files\\Blackout Butler\\BlackoutButler.exe",Settings:"%LOCALAPPDATA%\\BlackoutButler\\settings.json",Logs:"%LOCALAPPDATA%\\BlackoutButler\\logs",History:"%LOCALAPPDATA%\\BlackoutButler\\outages.csv"},
+    };
+  },
+  handle(m){
+    const reply = (data, ok=true, error) => setTimeout(() => onHostMessage({type:"reply", id:m.id, ok, data, error}), 30);
+    switch (m.name) {
+      case "simulate": this.sim = Date.now(); break;
+      case "stopSimulation": this.sim = null; break;
+      case "saveSettings": this.settings = clone(m.args); break;
+      case "getLog": return reply(["2026-12-14 17:26:44 [INFO ] State OnMains → Grace: Power lost","2026-12-14 17:26:52 [INFO ] State Grace → Countdown: Power still out after grace period","2026-12-14 17:27:14 [INFO ] Running 3 pre-shutdown action(s)","2026-12-14 17:27:16 [INFO ]   ✓ Ask Steam to exit — finished, exit code 0","2026-12-14 17:27:18 [INFO ]   ✓ Wait for Steam to exit — exited","2026-12-14 17:27:28 [WARN ]   ✓ Close XDM — closed after the session-ending signal","2026-12-14 17:27:28 [INFO ] === SHUT DOWN === On battery for the full countdown"]);
+      case "presetActions": return reply([clone(this.settings.preShutdownActions[2])]);
+      case "testActions": return reply(m.args.map(a => ({name: a.label || a.type, ok:true, message:"done"})));
+      case "listProcesses": return reply([{name:"steam",title:"Steam"},{name:"xdm-app",title:"Xtreme Download Manager"},{name:"chrome",title:"YouTube — Google Chrome"}]);
+      case "learnStart": this.learnStep = 0; this.pushLearn(); break;
+      case "learnCancel": this.learnStep = -1; break;
+      case "finishWelcome": this.welcomed = true; break;
+    }
+    reply(null);
+    setTimeout(() => onHostMessage({type:"state", data:this.state()}), 40);
+  },
+  pushLearn(){
+    const steps = [
+      {step:"unplug",title:"Unplug the UPS's USB cable",text:"Pull the data cable (USB or serial) between the UPS and this PC. Leave the UPS itself powered on.",percent:5,canSkip:true,canConfirm:false,confirmLabel:"It's already unplugged",done:false,success:false,detail:null},
+      {step:"cut",title:"Now cut the power to the UPS",text:"Pull the UPS's power cord from the wall. Your PC keeps running on the battery. Keep it out for about 15 seconds.",percent:55,canSkip:false,canConfirm:true,confirmLabel:"I've cut the power",done:false,success:false,detail:null},
+      {step:"success",title:"Learned your UPS",text:"Blackout Butler now knows when this UPS is on battery.",percent:100,canSkip:false,canConfirm:false,confirmLabel:"",done:true,success:true,detail:"USB UPS (0925:1234): feature report 05, byte 2, bit 1 (1 = on battery), confirmed when power returned"}];
+    onHostMessage({type:"learn", data: steps[Math.min(this.learnStep, 2)]});
+  },
+};
+if (!hasHost) {
+  window.addEventListener("hashchange", () => location.reload());
+  const h = location.hash, num = (re, d) => +((h.match(re) || [0, d])[1]);
+  if (/sim/.test(h)) Mock.sim = Date.now() - num(/sim=(\d+)/, 15) * 1000;
+  S = Mock.state();
+  const startPage = (h.match(/page=(\w+)/) || [])[1];
+  if (startPage) page = startPage;
+  onState(); renderNav(); renderPage(true);
+  if (/welcome/.test(h)) { welcomeStep = num(/welcome=(\d)/, 0); $("#welcome").classList.add("show"); renderWelcome(true); }
+  if (/learn/.test(h)) { Mock.learnStep = num(/learn=(\d)/, 0); Mock.pushLearn(); }
+  if (/edit/.test(h)) { page = "apps"; renderNav(); renderPage(true); openEditor(num(/edit=(\d)/, 0)); }
+  if (/add/.test(h)) { page = "apps"; renderNav(); renderPage(true); openEditor(null); }
+  if (!/static/.test(h)) setInterval(() => { const st = Mock.state(); st.learn = S.learn; S = st; onState(); }, 1000);
+} else {
+  call("ready");
+}
+</script>
+</body>
+</html>
